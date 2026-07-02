@@ -100,7 +100,7 @@ body {
   transition: opacity 0.3s ease;
 }
 
-/* Definición de columnas responsivas basada en un sistema de 12 columnas con gutter de 6px */
+/* Definición de columnas responsivas basada en un sistema de 10 columnas con gutter de 6px */
 .masonry-grid-sizer,
 .masonry-grid-item {
   width: calc((100% - 12px) / 3); /* 3 columnas en móviles por defecto */
@@ -116,14 +116,14 @@ body {
 @media (min-width: 1024px) {
   .masonry-grid-sizer,
   .masonry-grid-item {
-    width: calc((100% - 48px) / 9); /* 9 columnas en escritorio medio */
+    width: calc((100% - 42px) / 8); /* 8 columnas en escritorio medio */
   }
 }
 
 @media (min-width: 1440px) {
   .masonry-grid-sizer,
   .masonry-grid-item {
-    width: calc((100% - 66px) / 12); /* 12 columnas en pantallas grandes */
+    width: calc((100% - 54px) / 10); /* 10 columnas en pantallas grandes */
   }
 }
 
@@ -143,12 +143,12 @@ body {
 }
 @media (min-width: 1024px) {
   .grid-item-double {
-    width: calc(((100% - 48px) / 9) * 2 + 6px) !important;
+    width: calc(((100% - 42px) / 8) * 2 + 6px) !important;
   }
 }
 @media (min-width: 1440px) {
   .grid-item-double {
-    width: calc(((100% - 66px) / 12) * 2 + 6px) !important;
+    width: calc(((100% - 54px) / 10) * 2 + 6px) !important;
   }
 }
 
@@ -163,12 +163,12 @@ body {
 }
 @media (min-width: 1024px) {
   .grid-item-triple {
-    width: calc(((100% - 48px) / 9) * 3 + 12px) !important;
+    width: calc(((100% - 42px) / 8) * 3 + 12px) !important;
   }
 }
 @media (min-width: 1440px) {
   .grid-item-triple {
-    width: calc(((100% - 66px) / 12) * 3 + 12px) !important;
+    width: calc(((100% - 54px) / 10) * 3 + 12px) !important;
   }
 }
 
@@ -323,24 +323,34 @@ body {
 }
 
 /* Barra de Paginación */
+/* Barra de Paginación Flotante con Glassmorphism */
 .pagination-bar-container {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 1.5rem;
-  padding: 2rem 1.5rem;
-  margin-top: 1rem;
-  border-top: 1px solid var(--border-color);
+  padding: 0.6rem 1.5rem;
+  background-color: rgba(10, 10, 12, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: 40px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  z-index: 900;
 }
 
 .btn-pagination {
-  background-color: var(--bg-card);
+  background-color: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
-  padding: 0.6rem 1.2rem;
-  border-radius: 8px;
+  padding: 0.5rem 1.2rem;
+  border-radius: 30px;
   font-family: var(--font-family);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   transition: var(--transition-smooth);
@@ -361,14 +371,15 @@ body {
 }
 
 .page-info-label {
-  color: var(--text-secondary);
-  font-size: 0.95rem;
+  color: var(--text-primary);
+  font-size: 0.9rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
-/* Pie de página */
+/* Pie de página (con espacio para la botonera flotante) */
 .app-footer {
-  padding: 2rem;
+  padding: 2rem 2rem 20rem;
   text-align: center;
   color: #4b5563;
   font-size: 0.85rem;

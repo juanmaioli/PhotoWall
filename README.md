@@ -1,14 +1,15 @@
 # 📷 PhotoWall
 
-PhotoWall es una aplicación web moderna y liviana desarrollada en **Node.js** y **Vanilla CSS** que te permite explorar colecciones locales de fotos de manera ultra veloz. Utiliza una grilla fluida estilo Masonry (Pinterest) de 12 columnas con carga de ventana virtualizada y precarga (prefetching) en segundo plano.
+PhotoWall es una aplicación web moderna y liviana desarrollada en **Node.js** y **Vanilla CSS** que te permite explorar colecciones locales de fotos de manera ultra veloz. Utiliza una grilla fluida estilo Masonry (Pinterest) de 10 columnas con carga de ventana virtualizada y precarga (prefetching) en segundo plano.
 
 ---
 
 ## 🚀 Características principales
 
-*   **📐 Grilla Masonry de 12 Columnas:** Distribución fluida y responsiva utilizando `Packery.js` e `imagesLoaded` para evitar huecos en blanco. Admite anchos dinámicos (1, 2 y 3 columnas) para una visualización premium y asimétrica.
+*   **📐 Grilla Masonry de 10 Columnas:** Distribución fluida y responsiva utilizando `Packery.js` e `imagesLoaded` para evitar huecos en blanco. Admite anchos dinámicos (1, 2 y 3 columnas) para una visualización premium y asimétrica.
 *   **♻️ Reciclaje del DOM (Ventana Virtualizada):** El navegador solo mantiene un límite estricto de **70 imágenes** renderizadas de forma simultánea. Al cambiar de lote, las fotos anteriores se eliminan del DOM liberando memoria RAM de inmediato.
 *   **⚡ Precarga en Segundo Plano (Prefetching):** Mientras navegás por el lote actual, el frontend descarga silenciosamente las fotos del lote siguiente desde la API. El cambio al avanzar es instantáneo (0ms de espera).
+*   **🎮 Navegación Mixta y Botonera Flotante:** Avance automático al final del scroll para un flujo continuo, y retroceso manual a través de una barra de paginación flotante con Glassmorphism pegada en el borde inferior.
 *   **🗂️ Orden Alfabético Natural:** Las imágenes se ordenan por nombre utilizando ordenación alfabética natural local (`foto_2` antes que `foto_10`).
 *   **🔍 Visor Lightbox Integrado:** Abrí cualquier foto en pantalla completa, navegá entre ellas con las teclas de flechas (◀ / ▶) o cerralo con la tecla `Escape` o haciendo clic fuera. Cuenta con Focus Trap de accesibilidad.
 *   **🛠️ Fallback Automático:** Si el directorio no cuenta con imágenes o es inexistente, el servidor autogenera 12 imágenes vectoriales de prueba en subcarpetas para validar el escaneo recursivo.

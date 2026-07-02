@@ -49,18 +49,11 @@ document.addEventListener('DOMContentLoaded', () => {
  * Obtiene las imágenes desde el backend para el offset actual
  * @param {boolean} forceConventional Si se debe omitir el uso del prefetch precargado (ej. al ir hacia atrás)
  */
-/**
- * Obtiene las imágenes desde el backend para el offset actual
- * @param {boolean} forceConventional Si se debe omitir el uso del prefetch precargado (ej. al ir hacia atrás)
- * @param {string} direction Dirección del movimiento: 'next' o 'prev'
- */
-async function fetchImages(forceConventional = false, direction = 'next') {
+async function fetchImages(forceConventional = false) {
   if (isLoading) return;
   
-  const currentDirection = direction;
-  
   // Si ya tenemos el siguiente lote precargado en memoria y no forzamos la carga tradicional
-  if (!forceConventional && nextImagesList && currentDirection === 'next') {
+  if (!forceConventional && nextImagesList) {
     isLoading = true;
     
     // Avanzar el offset al lote precargado
@@ -71,14 +64,14 @@ async function fetchImages(forceConventional = false, direction = 'next') {
     // Limpiar el DOM anterior para liberar memoria
     clearGridElements();
 
-    // Registrar la dirección para el scroll
-    window.__scrollDirection = currentDirection;
-
-    // Renderizar el nuevo lote precargado (renderGallery se encargará de posicionar el scroll)
+    // Renderizar el nuevo lote precargado
     renderGallery();
     
     // Actualizar barra de paginación e info
     updatePaginationControls();
+    
+    // Subir scroll al tope para iniciar la lectura del nuevo lote
+    window.scrollTo({ top: 0, behavior: 'instant' });
     
     isLoading = false;
     
@@ -123,15 +116,15 @@ async function fetchImages(forceConventional = false, direction = 'next') {
     // Limpiar el DOM anterior para liberar memoria
     clearGridElements();
 
-    // Registrar la dirección para el scroll
-    window.__scrollDirection = currentDirection;
-
     // Renderizar el nuevo lote
     renderGallery();
     
     // Actualizar barra de paginación e info
     updatePaginationControls();
     
+    // Subir scroll al tope
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
     // Disparar inmediatamente la precarga del siguiente lote en segundo plano
     prefetchNextChunk();
 
@@ -221,11 +214,14 @@ function renderGallery() {
     const item = document.createElement('div');
     item.className = 'masonry-grid-item';
     
-    // Determinar de forma orgánica si el elemento será de triple, doble o simple ancho
+    // Determinar si el elemento será de triple, doble o simple ancho
+    // Para que la última fila visual quede nivelada y prolija, las últimas 12 imágenes del lote se fuerzan a ser de 1 columna (ancho simple)
     const hash = getHashCode(img.url);
-    if (hash % 19 === 0) {
+    const isNearEnd = (idx >= imagesList.length - 12);
+    
+    if (!isNearEnd && hash % 19 === 0) {
       item.classList.add('grid-item-triple');
-    } else if (hash % 9 === 0) {
+    } else if (!isNearEnd && hash % 9 === 0) {
       item.classList.add('grid-item-double');
     }
 
@@ -299,7 +295,6 @@ function renderGallery() {
 
     // Restablecer el scroll al tope de la pantalla al cambiar de página
     window.scrollTo({ top: 0, behavior: 'instant' });
-    window.__scrollDirection = 'next'; // Restablecer
   });
 }
 
@@ -452,5 +447,13 @@ function setupListeners() {
     }
   });
 
+  // Listener para avanzar automáticamente de página al llegar al fondo
+  window.addEventListener('scroll', () => {
+    if (isLoading || (offset + limit >= totalImages)) return;
 
+    // Cargar siguiente lote si estamos a menos de 100px del fondo de la pantalla
+    if ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 100)) {
+      loadNextChunk();
+    }
+  });
 }
