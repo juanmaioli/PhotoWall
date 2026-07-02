@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhotoWall - Galería de Imágenes</title>
+  <!-- Favicon inline con Emoji de Cuadro/Imagen -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🖼️</text></svg>">
+  <!-- Google Fonts para tipografía premium -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <!-- Estilos de la aplicación -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+
+  <main class="gallery-container">
+    <!-- Indicador de carga -->
+    <div id="loader" class="loader-container" aria-live="polite">
+      <div class="spinner"></div>
+      <p>Escaneando directorio de fotos...</p>
+    </div>
+
+    <!-- Grilla Masonry -->
+    <div class="masonry-grid" id="masonryGrid" style="display: none;">
+      <!-- El sizer define el ancho de las columnas de forma responsiva -->
+      <div class="masonry-grid-sizer"></div>
+    </div>
+
+    <!-- Indicador de carga para el lote -->
+    <div id="infiniteLoader" class="infinite-loader-container" style="display: none;">
+      <div class="mini-spinner"></div>
+      <span>Cargando imágenes...</span>
+    </div>
+
+    <!-- Barra de Paginación / Lotes -->
+    <div id="paginationBar" class="pagination-bar-container" style="display: none;">
+      <button id="prevPageBtn" class="btn-pagination" aria-label="Lote de imágenes anterior">◀ Anterior</button>
+      <span id="pageInfoLabel" class="page-info-label">Mostrando 0 - 0 de 0</span>
+      <button id="nextPageBtn" class="btn-pagination" aria-label="Lote de imágenes siguiente">Siguiente ▶</button>
+    </div>
+
+    <!-- Mensaje si no hay imágenes -->
+    <div id="emptyMessage" class="empty-message-container" style="display: none;">
+      <p>No se encontraron imágenes en el directorio configurado.</p>
+      <p class="hint">Agregá archivos JPG, PNG, WEBP o GIF y recargá la página.</p>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <p>Desarrollado con ❤️ en es_AR</p>
+  </footer>
+
+  <!-- Lightbox Modal Personalizado y Accesible -->
+  <div class="lightbox-modal" id="photoLightboxModal" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1">
+    <!-- Botón para cerrar -->
+    <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Cerrar vista ampliada">&times;</button>
+    
+    <!-- Contenedor del visualizador -->
+    <div class="lightbox-content">
+      <!-- Botón Anterior -->
+      <button class="lightbox-nav-btn prev" id="lightboxPrevBtn" aria-label="Imagen anterior">◀</button>
+      
+      <!-- Contenedor de la imagen -->
+      <div class="lightbox-image-wrapper">
+        <img id="lightboxImg" src="" alt="Vista ampliada de la imagen" class="lightbox-img">
+      </div>
+      
+      <!-- Botón Siguiente -->
+      <button class="lightbox-nav-btn next" id="lightboxNextBtn" aria-label="Imagen siguiente">▶</button>
+    </div>
+    
+    <!-- Panel de control inferior -->
+    <div class="lightbox-info-bar">
+      <span id="lightboxIndexLabel" class="lightbox-counter">Foto 0 de 0</span>
+      <span class="divider">|</span>
+      <a href="" id="lightboxExternalLink" target="_blank" class="lightbox-link" title="Abrir imagen original en una nueva pestaña">
+        <span>↗</span> Abrir original
+      </a>
+    </div>
+  </div>
+
+  <!-- Scripts de Layout Masonry: imagesLoaded y Packery (CDN) -->
+  <script src="https://unpkg.com/imagesloaded@5/imagesloaded.pkgd.min.js"></script>
+  <script src="https://unpkg.com/packery@2/dist/packery.pkgd.min.js"></script>
+  <!-- Script de la aplicación -->
+  <script src="app.js"></script>
+</body>
+</html>

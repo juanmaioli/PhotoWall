@@ -1,0 +1,568 @@
+/* ==========================================================================
+   PhotoWall CSS - Premium Dark Theme & Masonry Layout (es_AR)
+   ========================================================================== */
+
+:root {
+  --bg-dark: #0a0a0c;
+  --bg-card: rgba(255, 255, 255, 0.03);
+  --border-color: rgba(255, 255, 255, 0.08);
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --accent-color: #7c3aed; /* Violeta brillante para focos e interacciones */
+  --accent-hover: #9333ea;
+  --font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Reset y estilos generales */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-dark);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-y: scroll;
+}
+
+/* Encabezado */
+.app-header {
+  padding: 2.5rem 1.5rem 1.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border-color);
+  background: linear-gradient(180deg, rgba(12, 12, 16, 0.8) 0%, rgba(10, 10, 12, 0) 100%);
+}
+
+.header-container {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.app-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(45deg, #a78bfa, #f472b6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.app-subtitle {
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  font-weight: 300;
+}
+
+/* Contenedor principal */
+.gallery-container {
+  flex: 1;
+  padding: 2rem 1.5rem;
+  max-width: 1800px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Indicador de carga */
+.loader-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  gap: 1.5rem;
+  color: var(--text-secondary);
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid rgba(124, 58, 237, 0.1);
+  border-left-color: var(--accent-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Grilla Masonry */
+.masonry-grid {
+  width: 100%;
+  margin: 0 auto;
+  transition: opacity 0.3s ease;
+}
+
+/* Definición de columnas responsivas basada en un sistema de 12 columnas con gutter de 6px */
+.masonry-grid-sizer,
+.masonry-grid-item {
+  width: calc((100% - 12px) / 3); /* 3 columnas en móviles por defecto */
+}
+
+@media (min-width: 640px) {
+  .masonry-grid-sizer,
+  .masonry-grid-item {
+    width: calc((100% - 30px) / 6); /* 6 columnas en tablets */
+  }
+}
+
+@media (min-width: 1024px) {
+  .masonry-grid-sizer,
+  .masonry-grid-item {
+    width: calc((100% - 48px) / 9); /* 9 columnas en escritorio medio */
+  }
+}
+
+@media (min-width: 1440px) {
+  .masonry-grid-sizer,
+  .masonry-grid-item {
+    width: calc((100% - 66px) / 12); /* 12 columnas en pantallas grandes */
+  }
+}
+
+.masonry-grid-item {
+  float: left;
+  margin-bottom: 6px; /* Separación vertical reducida */
+}
+
+/* Ancho Doble (Ocupa 2 columnas del layout correspondiente) */
+.grid-item-double {
+  width: calc(((100% - 12px) / 3) * 2 + 6px) !important;
+}
+@media (min-width: 640px) {
+  .grid-item-double {
+    width: calc(((100% - 30px) / 6) * 2 + 6px) !important;
+  }
+}
+@media (min-width: 1024px) {
+  .grid-item-double {
+    width: calc(((100% - 48px) / 9) * 2 + 6px) !important;
+  }
+}
+@media (min-width: 1440px) {
+  .grid-item-double {
+    width: calc(((100% - 66px) / 12) * 2 + 6px) !important;
+  }
+}
+
+/* Ancho Triple (Ocupa 3 columnas del layout correspondiente) */
+.grid-item-triple {
+  width: 100% !important;
+}
+@media (min-width: 640px) {
+  .grid-item-triple {
+    width: calc(((100% - 30px) / 6) * 3 + 12px) !important;
+  }
+}
+@media (min-width: 1024px) {
+  .grid-item-triple {
+    width: calc(((100% - 48px) / 9) * 3 + 12px) !important;
+  }
+}
+@media (min-width: 1440px) {
+  .grid-item-triple {
+    width: calc(((100% - 66px) / 12) * 3 + 12px) !important;
+  }
+}
+
+/* Tarjetas de Imagen */
+.masonry-card {
+  position: relative;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  transition: var(--transition-smooth);
+}
+
+.masonry-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent-color);
+  box-shadow: 0 12px 20px -3px rgba(124, 58, 237, 0.3), 0 4px 6px -2px rgba(124, 58, 237, 0.1);
+}
+
+/* Foco de accesibilidad en tarjetas */
+.masonry-card:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+  transform: translateY(-4px);
+}
+
+.masonry-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0; /* Para el efecto de fade-in cuando carga */
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.masonry-card img.loaded {
+  opacity: 1;
+}
+
+.masonry-card:hover img {
+  filter: brightness(0.85);
+}
+
+/* Capa Overlay */
+.masonry-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.6) 100%);
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1rem;
+  transition: var(--transition-smooth);
+  pointer-events: none;
+}
+
+.masonry-card:hover .masonry-overlay,
+.masonry-card:focus-within .masonry-overlay {
+  opacity: 1;
+}
+
+.overlay-top {
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: auto; /* Permitir clicks en botones dentro del overlay */
+}
+
+.btn-external-link {
+  width: 32px;
+  height: 32px;
+  background-color: rgba(10, 10, 12, 0.8);
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: var(--transition-smooth);
+}
+
+.btn-external-link:hover {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+  transform: scale(1.1);
+}
+
+.overlay-bottom {
+  max-width: 100%;
+}
+
+.image-name-badge {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background-color: rgba(10, 10, 12, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Estado Vacío */
+.empty-message-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  text-align: center;
+  gap: 0.5rem;
+}
+
+.empty-message-container p {
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+}
+
+.empty-message-container .hint {
+  font-size: 0.9rem;
+  color: #4b5563;
+}
+
+/* Indicador de carga infinita */
+.infinite-loader-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.mini-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(124, 58, 237, 0.1);
+  border-left-color: var(--accent-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Barra de Paginación */
+.pagination-bar-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem 1.5rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.btn-pagination {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-family: var(--font-family);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  user-select: none;
+}
+
+.btn-pagination:hover:not(:disabled),
+.btn-pagination:focus-visible {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #fff;
+  outline: none;
+}
+
+.btn-pagination:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.page-info-label {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Pie de página */
+.app-footer {
+  padding: 2rem;
+  text-align: center;
+  color: #4b5563;
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* ==========================================================================
+   Lightbox Modal - Estilos Premium y Accesibilidad
+   ========================================================================== */
+
+.lightbox-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(5, 5, 6, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.3s ease;
+}
+
+.lightbox-modal.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Botón de Cerrar */
+.lightbox-close {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 2.5rem;
+  cursor: pointer;
+  line-height: 1;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: var(--transition-smooth);
+  z-index: 1010;
+}
+
+.lightbox-close:hover,
+.lightbox-close:focus-visible {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ef4444; /* Rojo suave en hover para cerrar */
+  outline: none;
+}
+
+/* Contenido del Lightbox */
+.lightbox-content {
+  display: flex;
+  width: 100%;
+  max-width: 1600px;
+  height: 80vh;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+}
+
+/* Botones de navegación lateral */
+.lightbox-nav-btn {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  transition: var(--transition-smooth);
+  z-index: 1010;
+  user-select: none;
+}
+
+.lightbox-nav-btn:hover,
+.lightbox-nav-btn:focus-visible {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #fff;
+  transform: scale(1.1);
+  outline: none;
+}
+
+.lightbox-nav-btn:active {
+  transform: scale(0.95);
+}
+
+/* Contenedor de la Imagen */
+.lightbox-image-wrapper {
+  max-width: 80%;
+  max-height: 80vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background-color: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}
+
+.lightbox-img {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.lightbox-img.loaded {
+  opacity: 1;
+}
+
+/* Barra de información inferior */
+.lightbox-info-bar {
+  margin-top: 1.5rem;
+  background-color: rgba(20, 20, 25, 0.8);
+  border: 1px solid var(--border-color);
+  padding: 0.5rem 1.5rem;
+  border-radius: 30px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  z-index: 1010;
+}
+
+.lightbox-counter {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.lightbox-info-bar .divider {
+  color: rgba(255, 255, 255, 0.15);
+}
+
+.lightbox-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: var(--transition-smooth);
+}
+
+.lightbox-link:hover,
+.lightbox-link:focus-visible {
+  color: var(--accent-color);
+  outline: none;
+}
+
+/* Foco de accesibilidad por teclado general */
+*:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+/* Ajustes responsivos para Lightbox */
+@media (max-width: 768px) {
+  .lightbox-content {
+    padding: 0 1rem;
+    height: 70vh;
+  }
+  
+  .lightbox-nav-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 1rem;
+  }
+  
+  .lightbox-image-wrapper {
+    max-width: 75%;
+    max-height: 70vh;
+  }
+  
+  .lightbox-img {
+    max-height: 70vh;
+  }
+}

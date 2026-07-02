@@ -1,0 +1,456 @@
+/**
+ * PhotoWall - Frontend App Logic (es_AR)
+ */
+
+let imagesList = [];
+let currentPhotoIndex = 0;
+let packeryInstance = null;
+
+// Paginación de ventana virtualizada fija (máximo 70 imágenes en el DOM)
+let offset = 0;
+const limit = 70;
+let totalImages = 0;
+let isLoading = false;
+
+// Variables para precarga (prefetch) del siguiente lote en segundo plano
+let nextImagesList = null;
+let isPrefetching = false;
+
+// Elementos del DOM
+const loader = document.getElementById('loader');
+const infiniteLoader = document.getElementById('infiniteLoader');
+const masonryGrid = document.getElementById('masonryGrid');
+const emptyMessage = document.getElementById('emptyMessage');
+const paginationBar = document.getElementById('paginationBar');
+const prevPageBtn = document.getElementById('prevPageBtn');
+const nextPageBtn = document.getElementById('nextPageBtn');
+const pageInfoLabel = document.getElementById('pageInfoLabel');
+
+const lightboxModal = document.getElementById('photoLightboxModal');
+const lightboxImg = document.getElementById('lightboxImg');
+const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
+const lightboxPrevBtn = document.getElementById('lightboxPrevBtn');
+const lightboxNextBtn = document.getElementById('lightboxNextBtn');
+const lightboxIndexLabel = document.getElementById('lightboxIndexLabel');
+const lightboxExternalLink = document.getElementById('lightboxExternalLink');
+
+// Almacenar el elemento que tenía el foco antes de abrir el modal (A11y)
+let previousFocusedElement = null;
+
+/**
+ * Inicialización al cargar la página
+ */
+document.addEventListener('DOMContentLoaded', () => {
+  fetchImages();
+  setupListeners();
+});
+
+/**
+ * Obtiene las imágenes desde el backend para el offset actual
+ * @param {boolean} forceConventional Si se debe omitir el uso del prefetch precargado (ej. al ir hacia atrás)
+ */
+/**
+ * Obtiene las imágenes desde el backend para el offset actual
+ * @param {boolean} forceConventional Si se debe omitir el uso del prefetch precargado (ej. al ir hacia atrás)
+ * @param {string} direction Dirección del movimiento: 'next' o 'prev'
+ */
+async function fetchImages(forceConventional = false, direction = 'next') {
+  if (isLoading) return;
+  
+  const currentDirection = direction;
+  
+  // Si ya tenemos el siguiente lote precargado en memoria y no forzamos la carga tradicional
+  if (!forceConventional && nextImagesList && currentDirection === 'next') {
+    isLoading = true;
+    
+    // Avanzar el offset al lote precargado
+    offset += limit;
+    imagesList = nextImagesList;
+    nextImagesList = null; // Liberar buffer
+
+    // Limpiar el DOM anterior para liberar memoria
+    clearGridElements();
+
+    // Registrar la dirección para el scroll
+    window.__scrollDirection = currentDirection;
+
+    // Renderizar el nuevo lote precargado (renderGallery se encargará de posicionar el scroll)
+    renderGallery();
+    
+    // Actualizar barra de paginación e info
+    updatePaginationControls();
+    
+    isLoading = false;
+    
+    // Disparar inmediatamente la precarga del siguiente lote en segundo plano
+    prefetchNextChunk();
+    return;
+  }
+
+  // Carga convencional de emergencia o de lote inicial
+  isLoading = true;
+  
+  // Mostrar loaders adecuados en segundo plano
+  if (offset === 0 && imagesList.length === 0) {
+    loader.style.display = 'flex';
+    masonryGrid.style.display = 'none';
+  } else {
+    infiniteLoader.style.display = 'flex';
+  }
+
+  try {
+    const response = await fetch(`/api/images?limit=${limit}&offset=${offset}`);
+    if (!response.ok) {
+      throw new Error('Error al obtener la lista de imágenes');
+    }
+    
+    const data = await response.json();
+    
+    // Ocultar loaders
+    loader.style.display = 'none';
+    infiniteLoader.style.display = 'none';
+
+    if (data.images.length === 0) {
+      if (offset === 0) {
+        showEmptyState();
+      }
+      return;
+    }
+
+    totalImages = data.total;
+    imagesList = data.images;
+
+    // Limpiar el DOM anterior para liberar memoria
+    clearGridElements();
+
+    // Registrar la dirección para el scroll
+    window.__scrollDirection = currentDirection;
+
+    // Renderizar el nuevo lote
+    renderGallery();
+    
+    // Actualizar barra de paginación e info
+    updatePaginationControls();
+    
+    // Disparar inmediatamente la precarga del siguiente lote en segundo plano
+    prefetchNextChunk();
+
+  } catch (error) {
+    console.error('Error cargando imágenes:', error);
+    loader.style.display = 'none';
+    infiniteLoader.style.display = 'none';
+    if (offset === 0) {
+      showEmptyState();
+    }
+  } finally {
+    isLoading = false;
+  }
+}
+
+/**
+ * Precarga el siguiente lote de imágenes en memoria en segundo plano
+ */
+async function prefetchNextChunk() {
+  const nextOffset = offset + limit;
+  
+  // Evitar prefetch si ya se está cargando, si el buffer está lleno o si ya no hay más fotos
+  if (isPrefetching || nextImagesList || nextOffset >= totalImages) return;
+
+  isPrefetching = true;
+  try {
+    const response = await fetch(`/api/images?limit=${limit}&offset=${nextOffset}`);
+    if (response.ok) {
+      const data = await response.json();
+      nextImagesList = data.images;
+    }
+  } catch (error) {
+    console.error('❌ Error al precargar el siguiente lote:', error.message);
+  } finally {
+    isPrefetching = false;
+  }
+}
+
+/**
+ * Limpia la grilla en el DOM y destruye Packery para recrearla limpiamente
+ */
+function clearGridElements() {
+  if (packeryInstance) {
+    packeryInstance.destroy();
+    packeryInstance = null;
+  }
+  
+  // Mantener solo el sizer de columnas
+  const sizer = document.querySelector('.masonry-grid-sizer');
+  masonryGrid.innerHTML = '';
+  if (sizer) {
+    masonryGrid.appendChild(sizer);
+  } else {
+    const newSizer = document.createElement('div');
+    newSizer.className = 'masonry-grid-sizer';
+    masonryGrid.appendChild(newSizer);
+  }
+}
+
+/**
+ * Muestra el estado vacío si no se encuentran imágenes
+ */
+function showEmptyState() {
+  loader.style.display = 'none';
+  infiniteLoader.style.display = 'none';
+  masonryGrid.style.display = 'none';
+  paginationBar.style.display = 'none';
+  emptyMessage.style.display = 'flex';
+}
+
+/**
+ * Renderiza la galería Masonry en el DOM
+ */
+function renderGallery() {
+  masonryGrid.style.display = 'block';
+
+  // Generador pseudo-aleatorio determinista para asignar anchos variables
+  const getHashCode = (str) => {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return Math.abs(hash);
+  };
+
+  imagesList.forEach((img, idx) => {
+    const item = document.createElement('div');
+    item.className = 'masonry-grid-item';
+    
+    // Determinar de forma orgánica si el elemento será de triple, doble o simple ancho
+    const hash = getHashCode(img.url);
+    if (hash % 19 === 0) {
+      item.classList.add('grid-item-triple');
+    } else if (hash % 9 === 0) {
+      item.classList.add('grid-item-double');
+    }
+
+    const card = document.createElement('div');
+    card.className = 'masonry-card';
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', `Ver imagen ${img.name}`);
+
+    const imageEl = document.createElement('img');
+    imageEl.src = img.url;
+    imageEl.alt = `Imagen: ${img.name}`;
+    imageEl.loading = 'lazy';
+
+    imageEl.addEventListener('load', () => {
+      imageEl.classList.add('loaded');
+      if (packeryInstance) {
+        packeryInstance.layout();
+      }
+    });
+
+    const overlay = document.createElement('div');
+    overlay.className = 'masonry-overlay';
+
+    const overlayTop = document.createElement('div');
+    overlayTop.className = 'overlay-top';
+
+    const extLink = document.createElement('a');
+    extLink.href = img.url;
+    extLink.target = '_blank';
+    extLink.className = 'btn-external-link';
+    extLink.title = 'Abrir en pestaña nueva';
+    extLink.innerHTML = '↗';
+    extLink.addEventListener('click', (e) => e.stopPropagation());
+
+    overlayTop.appendChild(extLink);
+
+    const overlayBottom = document.createElement('div');
+    overlayBottom.className = 'overlay-bottom';
+
+    const badge = document.createElement('span');
+    badge.className = 'image-name-badge';
+    badge.textContent = img.name;
+
+    overlayBottom.appendChild(badge);
+    overlay.appendChild(overlayTop);
+    overlay.appendChild(overlayBottom);
+
+    card.appendChild(imageEl);
+    card.appendChild(overlay);
+    item.appendChild(card);
+    masonryGrid.appendChild(item);
+
+    card.addEventListener('click', () => openPhotoLightbox(idx, card));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openPhotoLightbox(idx, card);
+      }
+    });
+  });
+
+  // Inicializar Packery para este lote
+  imagesLoaded(masonryGrid, () => {
+    packeryInstance = new Packery(masonryGrid, {
+      itemSelector: '.masonry-grid-item',
+      columnWidth: '.masonry-grid-sizer',
+      percentPosition: true,
+      gutter: 6
+    });
+
+    // Restablecer el scroll al tope de la pantalla al cambiar de página
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.__scrollDirection = 'next'; // Restablecer
+  });
+}
+
+/**
+ * Actualiza el estado y etiquetas de los botones de paginación
+ */
+function updatePaginationControls() {
+  paginationBar.style.display = 'flex';
+  
+  const startNum = offset + 1;
+  const endNum = Math.min(offset + imagesList.length, totalImages);
+  
+  pageInfoLabel.textContent = `Fotos ${startNum} - ${endNum} de ${totalImages}`;
+  
+  prevPageBtn.disabled = (offset === 0);
+  nextPageBtn.disabled = (offset + limit >= totalImages);
+}
+
+/**
+ * Carga el siguiente lote de imágenes
+ */
+function loadNextChunk() {
+  if (offset + limit < totalImages) {
+    fetchImages(false);
+  }
+}
+
+/**
+ * Carga el lote anterior de imágenes
+ */
+function loadPrevChunk() {
+  if (offset - limit >= 0) {
+    offset -= limit;
+    nextImagesList = null; // Invalida el prefetch ya que cambiamos la dirección
+    fetchImages(true); // Fuerza la carga convencional
+  }
+}
+
+/**
+ * Abre el visualizador Lightbox
+ * @param {number} index Índice dentro del lote actual
+ * @param {HTMLElement} triggerElement Elemento que activó el modal
+ */
+function openPhotoLightbox(index, triggerElement) {
+  previousFocusedElement = triggerElement;
+  currentPhotoIndex = index;
+  
+  updateLightboxContent();
+
+  lightboxModal.classList.add('active');
+  lightboxModal.setAttribute('aria-hidden', 'false');
+  lightboxCloseBtn.focus();
+}
+
+/**
+ * Actualiza el contenido del visor Lightbox
+ */
+function updateLightboxContent() {
+  const currentImg = imagesList[currentPhotoIndex];
+  if (!currentImg) return;
+
+  lightboxImg.classList.remove('loaded');
+  
+  lightboxImg.src = currentImg.url;
+  lightboxImg.alt = `Vista ampliada de: ${currentImg.name}`;
+  
+  lightboxIndexLabel.textContent = `Foto ${currentPhotoIndex + 1} de ${imagesList.length} (Lote actual)`;
+  lightboxExternalLink.href = currentImg.url;
+
+  lightboxImg.onload = () => {
+    lightboxImg.classList.add('loaded');
+  };
+}
+
+/**
+ * Cierra la vista Lightbox y devuelve el foco
+ */
+function closePhotoLightbox() {
+  lightboxModal.classList.remove('active');
+  lightboxModal.setAttribute('aria-hidden', 'true');
+  
+  if (previousFocusedElement) {
+    previousFocusedElement.focus();
+  }
+}
+
+/**
+ * Navega por las imágenes del visor
+ * @param {number} direction -1 para anterior, 1 para siguiente
+ */
+function navigateLightbox(direction) {
+  if (imagesList.length <= 1) return;
+  currentPhotoIndex = (currentPhotoIndex + direction + imagesList.length) % imagesList.length;
+  updateLightboxContent();
+}
+
+/**
+ * Configura los eventos e interacciones del Lightbox, Botones y Scroll Infinito
+ */
+function setupListeners() {
+  // Paginación manual por botones
+  prevPageBtn.addEventListener('click', loadPrevChunk);
+  nextPageBtn.addEventListener('click', loadNextChunk);
+
+  // Navegación de Lightbox
+  lightboxPrevBtn.addEventListener('click', () => navigateLightbox(-1));
+  lightboxNextBtn.addEventListener('click', () => navigateLightbox(1));
+  
+  // Cerrar modal
+  lightboxCloseBtn.addEventListener('click', closePhotoLightbox);
+  
+  // Cerrar al hacer clic fuera del wrapper de la imagen o del panel
+  lightboxModal.addEventListener('click', (e) => {
+    const clickedInteractive = e.target.closest('.lightbox-img') || 
+                               e.target.closest('.lightbox-nav-btn') || 
+                               e.target.closest('.lightbox-info-bar');
+    if (!clickedInteractive) {
+      closePhotoLightbox();
+    }
+  });
+
+  // Manejo de teclado (A11y)
+  document.addEventListener('keydown', (e) => {
+    if (lightboxModal.classList.contains('active')) {
+      if (e.key === 'Escape') {
+        closePhotoLightbox();
+      } else if (e.key === 'ArrowRight') {
+        navigateLightbox(1);
+      } else if (e.key === 'ArrowLeft') {
+        navigateLightbox(-1);
+      } else if (e.key === 'Tab') {
+        const focusableElements = [lightboxCloseBtn, lightboxPrevBtn, lightboxNextBtn, lightboxExternalLink];
+        const activeEl = document.activeElement;
+        
+        const firstEl = focusableElements[0];
+        const lastEl = focusableElements[focusableElements.length - 1];
+
+        if (e.shiftKey) {
+          if (activeEl === firstEl) {
+            lastEl.focus();
+            e.preventDefault();
+          }
+        } else {
+          if (activeEl === lastEl) {
+            firstEl.focus();
+            e.preventDefault();
+          }
+        }
+      }
+    }
+  });
+
+
+}
