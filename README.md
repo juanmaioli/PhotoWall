@@ -12,6 +12,8 @@ PhotoWall es una aplicación web moderna y liviana desarrollada en **Node.js** y
 *   **🎮 Navegación Mixta y Botonera Flotante:** Avance automático al final del scroll para un flujo continuo, y retroceso manual a través de una barra de paginación flotante con Glassmorphism pegada en el borde inferior.
 *   **🗂️ Orden Alfabético Natural:** Las imágenes se ordenan por nombre utilizando ordenación alfabética natural local (`foto_2` antes que `foto_10`).
 *   **🔍 Visor Lightbox Integrado:** Abrí cualquier foto en pantalla completa, navegá entre ellas con las teclas de flechas (◀ / ▶) o cerralo con la tecla `Escape` o haciendo clic fuera. Cuenta con Focus Trap de accesibilidad.
+*   **⚙️ Panel de Configuración en Caliente (`/config`):** Configurá el directorio de fotos directamente desde la web sin necesidad de editar archivos `.env`. Los cambios se aplican de inmediato en caliente y se guardan de forma persistente en `config.json`.
+*   **🗑️ Borrado Lógico Seguro:** Borrá fotos directamente desde el visor Lightbox. Las imágenes no se eliminan permanentemente, sino que se mueven de forma segura a `/home/juan/Imágenes/Borradas`.
 *   **🛠️ Fallback Automático:** Si el directorio no cuenta con imágenes o es inexistente, el servidor autogenera 12 imágenes vectoriales de prueba en subcarpetas para validar el escaneo recursivo.
 
 ---
@@ -28,11 +30,13 @@ npm install
 ```
 
 ### 3. Configurar variables de entorno
-Crea un archivo `.env` en la raíz del proyecto (podés guiarte por `.env.example`):
+Crea un archivo `.env` en la raíz del proyecto para configurar el puerto (podés guiarte por `.env.example`):
 ```env
 PORT=3000
-IMAGES_DIR=/ruta/absoluta/a/tus/imagenes
 ```
+
+### 4. Configurar el Directorio de Fotos
+Al iniciar por primera vez, el sistema creará un archivo `config.json`. Podés cambiar el directorio de fotos accediendo a la vista `/config` desde el botón de engranaje ⚙️ de la página principal o navegando a `http://localhost:3000/config`.
 
 ---
 
@@ -49,3 +53,4 @@ La aplicación cumple con criterios esenciales de accesibilidad:
 *   Navegación completa por teclado (soporte de focos y Focus Trap en el visualizador Lightbox).
 *   Etiquetado ARIA para lectores de pantalla.
 *   Paleta de colores de alto contraste sobre fondo oscuro premium.
+*   Botones de acción (como Borrar) diseñados con contraste alto (rojo coral sobre fondo oscuro).

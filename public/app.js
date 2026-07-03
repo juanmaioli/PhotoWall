@@ -33,6 +33,7 @@ const lightboxPrevBtn = document.getElementById('lightboxPrevBtn');
 const lightboxNextBtn = document.getElementById('lightboxNextBtn');
 const lightboxIndexLabel = document.getElementById('lightboxIndexLabel');
 const lightboxExternalLink = document.getElementById('lightboxExternalLink');
+const lightboxDeleteBtn = document.getElementById('lightboxDeleteBtn');
 
 // Almacenar el elemento que tenía el foco antes de abrir el modal (A11y)
 let previousFocusedElement = null;
@@ -392,6 +393,47 @@ function navigateLightbox(direction) {
 }
 
 /**
+ * Solicita al servidor mover la imagen actual a la papelera (Borradas)
+ */
+async function deleteCurrentImage() {
+  const currentImg = imagesList[currentPhotoIndex];
+  if (!currentImg) return;
+
+  const confirmacion = confirm(`¿Estás seguro de que querés mover la foto "${currentImg.name}" a la papelera de Borradas?`);
+  if (!confirmacion) return;
+
+  lightboxDeleteBtn.disabled = true;
+  const originalText = lightboxDeleteBtn.innerHTML;
+  lightboxDeleteBtn.innerHTML = '<span>⏳</span> Borrando...';
+
+  try {
+    const response = await fetch('/api/delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ relativePath: currentImg.relativePath })
+    });
+
+    const data = await response.json();
+
+    if (response.ok && data.success) {
+      closePhotoLightbox();
+      // Recargar el lote actual para refrescar la grilla y traer nuevas fotos si corresponde
+      fetchImages(true);
+    } else {
+      alert(`Error: ${data.error || 'No se pudo borrar la imagen.'}`);
+    }
+  } catch (error) {
+    console.error('❌ Error de conexión al borrar imagen:', error);
+    alert('Error de conexión con el servidor. No se pudo borrar la imagen.');
+  } finally {
+    lightboxDeleteBtn.disabled = false;
+    lightboxDeleteBtn.innerHTML = originalText;
+  }
+}
+
+/**
  * Configura los eventos e interacciones del Lightbox, Botones y Scroll Infinito
  */
 function setupListeners() {
@@ -402,6 +444,9 @@ function setupListeners() {
   // Navegación de Lightbox
   lightboxPrevBtn.addEventListener('click', () => navigateLightbox(-1));
   lightboxNextBtn.addEventListener('click', () => navigateLightbox(1));
+  
+  // Acción de borrar
+  lightboxDeleteBtn.addEventListener('click', deleteCurrentImage);
   
   // Cerrar modal
   lightboxCloseBtn.addEventListener('click', closePhotoLightbox);
@@ -426,7 +471,7 @@ function setupListeners() {
       } else if (e.key === 'ArrowLeft') {
         navigateLightbox(-1);
       } else if (e.key === 'Tab') {
-        const focusableElements = [lightboxCloseBtn, lightboxPrevBtn, lightboxNextBtn, lightboxExternalLink];
+        const focusableElements = [lightboxCloseBtn, lightboxPrevBtn, lightboxNextBtn, lightboxExternalLink, lightboxDeleteBtn];
         const activeEl = document.activeElement;
         
         const firstEl = focusableElements[0];

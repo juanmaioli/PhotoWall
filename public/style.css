@@ -549,6 +549,28 @@ body {
   outline: none;
 }
 
+.lightbox-delete-btn {
+  background: none;
+  border: none;
+  color: #ff6b6b; /* Rojo coral brillante para alto contraste en fondo oscuro (A11y) */
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: var(--transition-smooth);
+  padding: 0;
+}
+
+.lightbox-delete-btn:hover,
+.lightbox-delete-btn:focus-visible {
+  color: #ff8787;
+  outline: none;
+  text-shadow: 0 0 10px rgba(255, 107, 107, 0.4);
+}
+
 /* Foco de accesibilidad por teclado general */
 *:focus-visible {
   outline: 3px solid var(--accent-color);
@@ -576,4 +598,39 @@ body {
   .lightbox-img {
     max-height: 70vh;
   }
+}
+
+/* Botón flotante para acceder a la configuración */
+.btn-config-float {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  background-color: rgba(18, 18, 20, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  padding: 0.6rem;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  text-decoration: none;
+  z-index: 850;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.btn-config-float:hover,
+.btn-config-float:focus-visible {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+  transform: scale(1.05);
+  outline: none;
 }

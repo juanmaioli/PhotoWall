@@ -15,7 +15,8 @@
 </head>
 <body>
 
-
+  <!-- Botón flotante para acceder a la configuración -->
+  <a href="/config" class="btn-config-float" title="Configuración de fotos" aria-label="Abrir panel de configuración">⚙️</a>
 
   <main class="gallery-container">
     <!-- Indicador de carga -->
@@ -80,6 +81,10 @@
       <a href="" id="lightboxExternalLink" target="_blank" class="lightbox-link" title="Abrir imagen original en una nueva pestaña">
         <span>↗</span> Abrir original
       </a>
+      <span class="divider">|</span>
+      <button type="button" id="lightboxDeleteBtn" class="lightbox-delete-btn" title="Mover imagen a la papelera (Borradas)">
+        <span>🗑️</span> Borrar
+      </button>
     </div>
   </div>
 

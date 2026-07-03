@@ -1,41 +1,91 @@
 import express from 'express';
-import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs/promises';
 import { existsSync } from 'fs';
+import dotenv from 'dotenv';
 
-// Cargar variables de entorno
+// Cargar variables de entorno del archivo .env si existe
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const IMAGES_DIR = process.env.IMAGES_DIR || './imagenes_demo';
+
+// Configuración por defecto
+const CONFIG_FILE = path.join(process.cwd(), 'config.json');
+let config = {
+  IMAGES_DIR: './imagenes_demo'
+};
+
+/**
+ * Carga o inicializa el archivo config.json
+ */
+async function loadOrInitializeConfig() {
+  try {
+    if (existsSync(CONFIG_FILE)) {
+      const data = await fs.readFile(CONFIG_FILE, 'utf-8');
+      config = JSON.parse(data);
+    }
+
+    // Migración del .env viejo si existe y config tiene el valor por defecto o está vacío
+    if (process.env.IMAGES_DIR && (!config.IMAGES_DIR || config.IMAGES_DIR === './imagenes_demo')) {
+      console.log(`🚚 Migrando IMAGES_DIR desde .env: "${process.env.IMAGES_DIR}"`);
+      config.IMAGES_DIR = process.env.IMAGES_DIR;
+      await fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf-8');
+    } else if (!existsSync(CONFIG_FILE)) {
+      // Guardar configuración inicial por defecto
+      await fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf-8');
+    }
+  } catch (err) {
+    console.error('⚠️ Error al cargar config.json. Usando valores por defecto:', err.message);
+  }
+}
+
+// Cargar la configuración de forma inmediata
+await loadOrInitializeConfig();
 
 // Extensiones de imagen soportadas
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg']);
 
-// Verificar y asegurar la existencia del directorio de imágenes y poblarlo si es local e inexistente o vacío
-if (!existsSync(IMAGES_DIR)) {
-  console.log(`\n\x1b[33m⚠️  El directorio "${IMAGES_DIR}" no existe.\x1b[0m`);
-  console.log(`📂 Creando directorio de prueba "./imagenes_demo" y poblándolo con imágenes de muestra...\n`);
-  try {
-    await fs.mkdir('./imagenes_demo', { recursive: true });
-    await populateDemoImages();
-  } catch (err) {
-    console.error('Error al crear directorio de demostración:', err);
-  }
-} else if (IMAGES_DIR === './imagenes_demo') {
-  // Si existe pero está vacío, también lo poblamos
-  try {
-    const files = await fs.readdir(IMAGES_DIR);
-    if (files.length === 0) {
-      console.log(`📂 El directorio de prueba "./imagenes_demo" está vacío. Generando imágenes de muestra...`);
-      await populateDemoImages();
+/**
+ * Verifica y asegura la existencia del directorio de imágenes actual
+ */
+async function ensureImagesDirectory() {
+  const dir = config.IMAGES_DIR;
+  if (!existsSync(dir)) {
+    console.log(`\n\x1b[33m⚠️  El directorio "${dir}" no existe.\x1b[0m`);
+    if (dir === './imagenes_demo') {
+      console.log(`📂 Creando directorio de prueba "./imagenes_demo" y poblándolo con imágenes de muestra...\n`);
+      try {
+        await fs.mkdir('./imagenes_demo', { recursive: true });
+        await populateDemoImages();
+      } catch (err) {
+        console.error('Error al crear directorio de demostración:', err);
+      }
+    } else {
+      // Intentar crear la ruta del usuario
+      try {
+        await fs.mkdir(dir, { recursive: true });
+        console.log(`📂 Directorio creado: ${dir}`);
+      } catch (err) {
+        console.error(`Error al crear el directorio configurado "${dir}":`, err.message);
+      }
     }
-  } catch (err) {
-    console.error('Error al leer directorio de demostración:', err);
+  } else if (dir === './imagenes_demo') {
+    // Si existe pero está vacío, también lo poblamos
+    try {
+      const files = await fs.readdir(dir);
+      if (files.length === 0) {
+        console.log(`📂 El directorio de prueba "./imagenes_demo" está vacío. Generando imágenes de muestra...`);
+        await populateDemoImages();
+      }
+    } catch (err) {
+      console.error('Error al leer directorio de demostración:', err);
+    }
   }
 }
+
+// Asegurar directorio inicial
+await ensureImagesDirectory();
 
 /**
  * Genera imágenes SVG de demostración en subcarpetas para pruebas rápidas
@@ -67,7 +117,6 @@ async function populateDemoImages() {
       const color = colors[colorIdx % colors.length];
       colorIdx++;
 
-      // Relaciones de aspecto mixtas: horizontal, vertical, cuadrado
       let width = 600;
       let height = 400; // Por defecto horizontal
       if (name.length % 3 === 0) {
@@ -101,13 +150,11 @@ async function populateDemoImages() {
 
 /**
  * Escanea recursivamente un directorio buscando imágenes
- * @param {string} dir Directorio actual a escanear
- * @param {string} rootDir Directorio raíz del cual obtener la ruta relativa
- * @returns {Promise<Array>} Lista de objetos con metadatos de las imágenes
  */
 async function getImagesRecursively(dir, rootDir) {
   let results = [];
   try {
+    if (!existsSync(dir)) return results;
     const list = await fs.readdir(dir, { withFileTypes: true });
     
     for (const file of list) {
@@ -119,11 +166,8 @@ async function getImagesRecursively(dir, rootDir) {
       } else if (file.isFile()) {
         const ext = path.extname(file.name).toLowerCase();
         if (ALLOWED_EXTENSIONS.has(ext)) {
-          // Obtener ruta relativa para la URL estática
           const relativePath = path.relative(rootDir, fullPath);
-          // Reemplazar barras invertidas (Windows) por barras inclinadas
           const webPath = relativePath.split(path.sep).join('/');
-          // Codificar URL manteniendo las barras inclinadas '/'
           const encodedPath = webPath.split('/').map(segment => encodeURIComponent(segment)).join('/');
           
           results.push({
@@ -140,14 +184,15 @@ async function getImagesRecursively(dir, rootDir) {
   return results;
 }
 
-// Endpoint de la API que retorna las imágenes ordenadas alfabéticamente y paginadas
+// --- Endpoints de la API ---
+
+// Endpoint de imágenes paginado y ordenado alfabéticamente
 app.get('/api/images', async (req, res) => {
-  const limit = parseInt(req.query.limit) || 100;
+  const limit = parseInt(req.query.limit) || 70;
   const offset = parseInt(req.query.offset) || 0;
 
-  const images = await getImagesRecursively(IMAGES_DIR, IMAGES_DIR);
+  const images = await getImagesRecursively(config.IMAGES_DIR, config.IMAGES_DIR);
   
-  // Ordenar alfabéticamente por nombre de archivo usando comparación local en español
   images.sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base', numeric: true }));
 
   const paginated = images.slice(offset, offset + limit);
@@ -160,14 +205,130 @@ app.get('/api/images', async (req, res) => {
   });
 });
 
-// Middleware para servir las imágenes del directorio configurado
-app.use('/images-raw', express.static(IMAGES_DIR));
+// Endpoint para leer la configuración en caliente
+app.get('/api/config', (req, res) => {
+  res.json(config);
+});
 
-// Servir la interfaz web estática desde la carpeta 'public'
+// Endpoint para guardar la configuración en caliente
+app.post('/api/config', express.json(), async (req, res) => {
+  const { IMAGES_DIR } = req.body;
+  if (!IMAGES_DIR || typeof IMAGES_DIR !== 'string') {
+    return res.status(400).json({ error: 'La ruta de imágenes especificada es inválida.' });
+  }
+
+  try {
+    const resolvedPath = path.resolve(IMAGES_DIR);
+    
+    // Asegurar que el directorio exista (o crearlo)
+    if (!existsSync(resolvedPath)) {
+      await fs.mkdir(resolvedPath, { recursive: true });
+    }
+
+    config.IMAGES_DIR = IMAGES_DIR;
+    await fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2), 'utf-8');
+    
+    // Asegurar que el directorio esté poblado si es de prueba
+    await ensureImagesDirectory();
+    
+    console.log(`⚙️  Configuración actualizada: IMAGES_DIR = ${resolvedPath}`);
+    res.json({ success: true, config });
+  } catch (error) {
+    console.error('❌ Error al actualizar config.json:', error.message);
+    res.status(500).json({ error: 'No se pudo guardar la configuración o crear el directorio.' });
+  }
+});
+
+// Endpoint para mover una imagen a la papelera (borrado lógico de PhotoWall)
+app.post('/api/delete', express.json(), async (req, res) => {
+  const { relativePath } = req.body;
+  if (!relativePath || typeof relativePath !== 'string') {
+    return res.status(400).json({ error: 'La ruta de la imagen es inválida.' });
+  }
+
+  try {
+    const srcPath = path.resolve(config.IMAGES_DIR, relativePath);
+    
+    // Evitar Directory Traversal
+    const resolvedBase = path.resolve(config.IMAGES_DIR);
+    if (!srcPath.startsWith(resolvedBase)) {
+      return res.status(403).json({ error: 'Acceso denegado.' });
+    }
+
+    if (!existsSync(srcPath)) {
+      return res.status(404).json({ error: 'La imagen no existe.' });
+    }
+
+    // Ruta de la carpeta "Borradas"
+    const trashDir = '/home/juan/Imágenes/Borradas';
+    
+    // Crear el directorio de papelera si no existe
+    if (!existsSync(trashDir)) {
+      await fs.mkdir(trashDir, { recursive: true });
+    }
+
+    const baseName = path.basename(srcPath);
+    let destPath = path.join(trashDir, baseName);
+
+    // Evitar colisiones de nombres si ya existe una imagen idéntica en papelera
+    if (existsSync(destPath)) {
+      const ext = path.extname(baseName);
+      const nameWithoutExt = path.basename(baseName, ext);
+      destPath = path.join(trashDir, `${nameWithoutExt}_${Date.now()}${ext}`);
+    }
+
+    // Mover el archivo (manejando posible error EXDEV por cruce de particiones)
+    try {
+      await fs.rename(srcPath, destPath);
+    } catch (err) {
+      if (err.code === 'EXDEV') {
+        await fs.copyFile(srcPath, destPath);
+        await fs.unlink(srcPath);
+      } else {
+        throw err;
+      }
+    }
+
+    console.log(`🗑️  Imagen movida a papelera: ${srcPath} -> ${destPath}`);
+    res.json({ success: true, message: 'La imagen fue movida a la papelera con éxito.' });
+  } catch (error) {
+    console.error('❌ Error al mover imagen a papelera:', error.message);
+    res.status(500).json({ error: 'No se pudo mover la imagen a la papelera.' });
+  }
+});
+
+// Middleware dinámico para servir las imágenes físicas en caliente
+app.get('/images-raw/*path', (req, res) => {
+  try {
+    const relativePath = decodeURIComponent(req.params.path || '');
+    const fullPath = path.resolve(config.IMAGES_DIR, relativePath);
+    
+    // Validar de forma segura contra Directory Traversal
+    const resolvedBase = path.resolve(config.IMAGES_DIR);
+    if (!fullPath.startsWith(resolvedBase)) {
+      return res.status(403).send('Acceso denegado');
+    }
+    
+    res.sendFile(fullPath, (err) => {
+      if (err) {
+        res.status(404).send('Imagen no encontrada');
+      }
+    });
+  } catch (err) {
+    res.status(500).send('Error interno del servidor');
+  }
+});
+
+// Servir la página de configuración
+app.get('/config', (req, res) => {
+  res.sendFile(path.join(process.cwd(), 'public', 'config.html'));
+});
+
+// Servir la interfaz web estática general desde la carpeta 'public'
 app.use(express.static(path.join(process.cwd(), 'public')));
 
-// Iniciar servidor
+// Iniciar el servidor
 app.listen(PORT, () => {
   console.log(`\n🚀 \x1b[32mServidor de PhotoWall activo en:\x1b[0m http://localhost:${PORT}`);
-  console.log(`📸 \x1b[34mDirectorio de imágenes:\x1b[0m ${path.resolve(IMAGES_DIR)}\n`);
+  console.log(`⚙️  \x1b[34mConfiguración inicial cargada de config.json\x1b[0m\n`);
 });
