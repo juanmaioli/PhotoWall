@@ -14,6 +14,7 @@ PhotoWall es una aplicación web moderna y liviana desarrollada en **Node.js** y
 *   **🔍 Visor Lightbox Integrado:** Abrí cualquier foto en pantalla completa, navegá entre ellas con las teclas de flechas (◀ / ▶) o cerralo con la tecla `Escape` o haciendo clic fuera. Cuenta con Focus Trap de accesibilidad.
 *   **⚙️ Panel de Configuración en Caliente (`/config`):** Configurá el directorio de fotos directamente desde la web sin necesidad de editar archivos `.env`. Los cambios se aplican de inmediato en caliente y se guardan de forma persistente en `config.json`.
 *   **🗑️ Borrado Lógico Seguro:** Borrá fotos directamente desde el visor Lightbox. Las imágenes no se eliminan permanentemente, sino que se mueven de forma segura a `/home/juan/Imágenes/Borradas`.
+*   **🔄 Rotación Física en Disco:** Rotá tus imágenes 90° directamente desde el visor Lightbox. Las imágenes se procesan mediante la librería `sharp` y se guardan sobreescritas físicamente en el disco de tu computadora de forma definitiva.
 *   **🛠️ Fallback Automático:** Si el directorio no cuenta con imágenes o es inexistente, el servidor autogenera 12 imágenes vectoriales de prueba en subcarpetas para validar el escaneo recursivo.
 
 ---

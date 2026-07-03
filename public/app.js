@@ -34,6 +34,10 @@ const lightboxNextBtn = document.getElementById('lightboxNextBtn');
 const lightboxIndexLabel = document.getElementById('lightboxIndexLabel');
 const lightboxExternalLink = document.getElementById('lightboxExternalLink');
 const lightboxDeleteBtn = document.getElementById('lightboxDeleteBtn');
+const lightboxRotateBtn = document.getElementById('lightboxRotateBtn');
+
+// Estado de rotación actual en el Lightbox
+let currentRotation = 0;
 
 // Almacenar el elemento que tenía el foco antes de abrir el modal (A11y)
 let previousFocusedElement = null;
@@ -357,6 +361,10 @@ function updateLightboxContent() {
   const currentImg = imagesList[currentPhotoIndex];
   if (!currentImg) return;
 
+  // Reiniciar rotación al cambiar de imagen
+  currentRotation = 0;
+  lightboxImg.style.transform = 'none';
+
   lightboxImg.classList.remove('loaded');
   
   lightboxImg.src = currentImg.url;
@@ -434,6 +442,76 @@ async function deleteCurrentImage() {
 }
 
 /**
+ * Rota la imagen actual 90 grados en el sentido de las agujas del reloj y la guarda en disco
+ */
+async function rotateCurrentImage() {
+  const currentImg = imagesList[currentPhotoIndex];
+  if (!currentImg) return;
+
+  // Deshabilitar botón temporalmente para evitar doble clic y procesamiento concurrente
+  lightboxRotateBtn.disabled = true;
+  const originalText = lightboxRotateBtn.innerHTML;
+  lightboxRotateBtn.innerHTML = '<span>⏳</span> Rotando...';
+
+  // 1. Rotación visual instantánea en el frontend para buena UX
+  currentRotation = (currentRotation + 90) % 360;
+  
+  if (currentRotation % 180 !== 0) {
+    const imgWidth = lightboxImg.naturalWidth || lightboxImg.clientWidth || 1;
+    const imgHeight = lightboxImg.naturalHeight || lightboxImg.clientHeight || 1;
+    const wrapper = document.querySelector('.lightbox-image-wrapper');
+    const wrapperWidth = wrapper.clientWidth || window.innerWidth * 0.8;
+    const wrapperHeight = wrapper.clientHeight || window.innerHeight * 0.8;
+    
+    const scaleX = wrapperHeight / imgWidth;
+    const scaleY = wrapperWidth / imgHeight;
+    const scale = Math.min(scaleX, scaleY, 1);
+    
+    lightboxImg.style.transform = `rotate(${currentRotation}deg) scale(${scale})`;
+  } else {
+    lightboxImg.style.transform = `rotate(${currentRotation}deg) scale(1)`;
+  }
+
+  // 2. Guardar físicamente en el disco mediante el backend
+  try {
+    const response = await fetch('/api/rotate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ relativePath: currentImg.relativePath, degrees: 90 })
+    });
+
+    const data = await response.json();
+
+    if (response.ok && data.success) {
+      // 3. Cuando se guarda exitosamente:
+      // Reiniciamos rotación visual y recargamos la imagen con un query string para evitar la caché
+      currentRotation = 0;
+      lightboxImg.style.transform = 'none';
+      
+      const uniqueUrl = currentImg.url + '?t=' + Date.now();
+      lightboxImg.src = uniqueUrl;
+      lightboxExternalLink.href = uniqueUrl;
+    } else {
+      alert(`Error: ${data.error || 'No se pudo guardar la rotación en el disco.'}`);
+      // Revertir rotación en el cliente si falla
+      currentRotation = (currentRotation - 90 + 360) % 360;
+      lightboxImg.style.transform = currentRotation === 0 ? 'none' : `rotate(${currentRotation}deg)`;
+    }
+  } catch (error) {
+    console.error('❌ Error de conexión al rotar imagen:', error);
+    alert('Error de conexión con el servidor. No se pudo guardar la rotación.');
+    // Revertir rotación
+    currentRotation = (currentRotation - 90 + 360) % 360;
+    lightboxImg.style.transform = currentRotation === 0 ? 'none' : `rotate(${currentRotation}deg)`;
+  } finally {
+    lightboxRotateBtn.disabled = false;
+    lightboxRotateBtn.innerHTML = originalText;
+  }
+}
+
+/**
  * Configura los eventos e interacciones del Lightbox, Botones y Scroll Infinito
  */
 function setupListeners() {
@@ -444,6 +522,9 @@ function setupListeners() {
   // Navegación de Lightbox
   lightboxPrevBtn.addEventListener('click', () => navigateLightbox(-1));
   lightboxNextBtn.addEventListener('click', () => navigateLightbox(1));
+  
+  // Acción de rotar
+  lightboxRotateBtn.addEventListener('click', rotateCurrentImage);
   
   // Acción de borrar
   lightboxDeleteBtn.addEventListener('click', deleteCurrentImage);
@@ -471,7 +552,7 @@ function setupListeners() {
       } else if (e.key === 'ArrowLeft') {
         navigateLightbox(-1);
       } else if (e.key === 'Tab') {
-        const focusableElements = [lightboxCloseBtn, lightboxPrevBtn, lightboxNextBtn, lightboxExternalLink, lightboxDeleteBtn];
+        const focusableElements = [lightboxCloseBtn, lightboxPrevBtn, lightboxNextBtn, lightboxExternalLink, lightboxRotateBtn, lightboxDeleteBtn];
         const activeEl = document.activeElement;
         
         const firstEl = focusableElements[0];

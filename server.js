@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { existsSync } from 'fs';
 import dotenv from 'dotenv';
+import sharp from 'sharp';
 
 // Cargar variables de entorno del archivo .env si existe
 dotenv.config();
@@ -236,6 +237,44 @@ app.post('/api/config', express.json(), async (req, res) => {
   } catch (error) {
     console.error('❌ Error al actualizar config.json:', error.message);
     res.status(500).json({ error: 'No se pudo guardar la configuración o crear el directorio.' });
+  }
+});
+
+// Endpoint para rotar físicamente una imagen y guardarla en disco
+app.post('/api/rotate', express.json(), async (req, res) => {
+  const { relativePath, degrees = 90 } = req.body;
+  if (!relativePath || typeof relativePath !== 'string') {
+    return res.status(400).json({ error: 'La ruta de la imagen es inválida.' });
+  }
+
+  try {
+    const srcPath = path.resolve(config.IMAGES_DIR, relativePath);
+    
+    // Evitar Directory Traversal
+    const resolvedBase = path.resolve(config.IMAGES_DIR);
+    if (!srcPath.startsWith(resolvedBase)) {
+      return res.status(403).json({ error: 'Acceso denegado.' });
+    }
+
+    if (!existsSync(srcPath)) {
+      return res.status(404).json({ error: 'La imagen no existe.' });
+    }
+
+    console.log(`🔄 Rotando imagen físicamente en disco: ${srcPath} en ${degrees}°`);
+    
+    // Leer el archivo a un buffer para evitar bloqueos de stream de lectura/escritura en el mismo archivo
+    const buffer = await fs.readFile(srcPath);
+    
+    // Rotar y guardar la imagen
+    await sharp(buffer)
+      .rotate(degrees)
+      .toFile(srcPath);
+
+    console.log(`✅ Rotación física completada exitosamente: ${srcPath}`);
+    res.json({ success: true, message: 'La imagen fue rotada y guardada exitosamente.' });
+  } catch (error) {
+    console.error('❌ Error al rotar la imagen en disco:', error.message);
+    res.status(500).json({ error: 'No se pudo aplicar la rotación física a la imagen.' });
   }
 });
 

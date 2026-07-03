@@ -503,7 +503,7 @@ body {
   max-height: 80vh;
   object-fit: contain;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
 }
 
 .lightbox-img.loaded {
@@ -545,6 +545,27 @@ body {
 
 .lightbox-link:hover,
 .lightbox-link:focus-visible {
+  color: var(--accent-color);
+  outline: none;
+}
+
+.lightbox-rotate-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: var(--transition-smooth);
+  padding: 0;
+}
+
+.lightbox-rotate-btn:hover,
+.lightbox-rotate-btn:focus-visible {
   color: var(--accent-color);
   outline: none;
 }
