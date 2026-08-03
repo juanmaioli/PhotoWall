@@ -1,0 +1,19 @@
+services:
+  app:
+    build: .
+    container_name: photowall_app
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    volumes:
+      - ./config.json:/app/config.json
+      - ./imagenes_demo:/app/imagenes_demo
+      - ./ssl:/app/ssl:ro
+      - /home/juan/Imágenes:/home/juan/Imágenes
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    restart: unless-stopped

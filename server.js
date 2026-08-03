@@ -1,7 +1,8 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs/promises';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
+import https from 'https';
 import dotenv from 'dotenv';
 import sharp from 'sharp';
 
@@ -366,8 +367,23 @@ app.get('/config', (req, res) => {
 // Servir la interfaz web estática general desde la carpeta 'public'
 app.use(express.static(path.join(process.cwd(), 'public')));
 
-// Iniciar el servidor
-app.listen(PORT, () => {
-  console.log(`\n🚀 \x1b[32mServidor de PhotoWall activo en:\x1b[0m http://localhost:${PORT}`);
-  console.log(`⚙️  \x1b[34mConfiguración inicial cargada de config.json\x1b[0m\n`);
-});
+// Iniciar el servidor (HTTPS si existen los certificados en ./ssl)
+const SSL_KEY_PATH = path.join(process.cwd(), 'ssl', 'apache.key');
+const SSL_CERT_PATH = path.join(process.cwd(), 'ssl', 'apache.crt');
+
+if (existsSync(SSL_KEY_PATH) && existsSync(SSL_CERT_PATH)) {
+  const options = {
+    key: readFileSync(SSL_KEY_PATH),
+    cert: readFileSync(SSL_CERT_PATH)
+  };
+  
+  https.createServer(options, app).listen(PORT, () => {
+    console.log(`\n🔒 \x1b[32mServidor HTTPS de PhotoWall activo en:\x1b[0m https://localhost:${PORT}`);
+    console.log(`🔑 \x1b[34mCertificado SSL cargado exitosamente desde ./ssl (apache.key / apache.crt)\x1b[0m\n`);
+  });
+} else {
+  app.listen(PORT, () => {
+    console.log(`\n🚀 \x1b[32mServidor HTTP de PhotoWall activo en:\x1b[0m http://localhost:${PORT}`);
+    console.log(`⚙️  \x1b[34mConfiguración inicial cargada de config.json\x1b[0m\n`);
+  });
+}

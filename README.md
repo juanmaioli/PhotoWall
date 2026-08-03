@@ -16,6 +16,7 @@ PhotoWall es una aplicación web moderna y liviana desarrollada en **Node.js** y
 *   **⚙️ Panel de Configuración en Caliente (`/config`):** Configurá el directorio de fotos directamente desde la web sin necesidad de editar archivos `.env`. Los cambios se aplican de inmediato en caliente y se guardan de forma persistente en `config.json`.
 *   **🗑️ Borrado Lógico Seguro:** Borrá fotos directamente desde el visor Lightbox. Las imágenes no se eliminan permanentemente, sino que se mueven de forma segura a `/home/juan/Imágenes/Borradas`.
 *   **🔄 Rotación Física en Disco:** Rotá tus imágenes 90° directamente desde el visor Lightbox. Las imágenes se procesan mediante la librería `sharp` y se guardan sobreescritas físicamente en el disco de tu computadora de forma definitiva.
+*   **🔒 Soporte HTTPS Automático:** Carga certificados SSL si están presentes en `./ssl` (`apache.key` y `apache.crt`), iniciando el servidor de forma segura en `https://localhost:3000` con fallback a HTTP.
 *   **🛠️ Fallback Automático:** Si el directorio no cuenta con imágenes o es inexistente, el servidor autogenera 12 imágenes vectoriales de prueba en subcarpetas para validar el escaneo recursivo.
 
 ---
@@ -46,6 +47,32 @@ Al iniciar por primera vez, el sistema creará un archivo `config.json`. Podés 
 
 *   `npm start`: Inicia el servidor de producción.
 *   `npm run dev`: Inicia el servidor de desarrollo utilizando el modo de escucha automática (`--watch`).
+
+---
+
+## 🐳 Despliegue con Docker y Docker Compose
+
+Seguí estos pasos numerados para compilar y ejecutar el contenedor con límites de recursos optimizados (0.5 CPU, 512MB RAM):
+
+1. **Compilar y levantar el servicio en segundo plano:**
+   ```bash
+   docker compose up -d --build
+   ```
+
+2. **Verificar el estado del contenedor:**
+   ```bash
+   docker compose ps
+   ```
+
+3. **Ver los registros en tiempo real:**
+   ```bash
+   docker compose logs -f
+   ```
+
+4. **Detener el contenedor:**
+   ```bash
+   docker compose down
+   ```
 
 ---
 
