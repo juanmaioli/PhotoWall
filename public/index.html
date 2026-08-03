@@ -17,6 +17,9 @@
 
   <!-- Botón flotante para acceder a la configuración -->
   <a href="/config" class="btn-config-float" title="Configuración de fotos" aria-label="Abrir panel de configuración">⚙️</a>
+  
+  <!-- Botón flotante para iniciar la presentación de diapositivas -->
+  <button type="button" id="btnSlideshowFloat" class="btn-slideshow-float" title="Iniciar presentación de fotos" aria-label="Iniciar presentación de imágenes">📽️</button>
 
   <main class="gallery-container">
     <!-- Indicador de carga -->
@@ -89,6 +92,41 @@
       <button type="button" id="lightboxDeleteBtn" class="lightbox-delete-btn" title="Mover imagen a la papelera (Borradas)">
         <span>🗑️</span> Borrar
       </button>
+    </div>
+  </div>
+
+  <!-- Modal de Presentación de Diapositivas (Slideshow) -->
+  <div class="slideshow-modal" id="slideshowModal" role="dialog" aria-modal="true" aria-label="Presentación de imágenes" aria-hidden="true" tabindex="-1">
+    <!-- Botón para cerrar -->
+    <button type="button" class="slideshow-close" id="slideshowCloseBtn" aria-label="Cerrar presentación">&times;</button>
+    
+    <!-- Barra superior con información -->
+    <div class="slideshow-top-bar" id="slideshowTopBar">
+      <div class="slideshow-info">
+        <span id="slideshowCounter" class="slideshow-badge">Foto 0 de 0</span>
+        <span id="slideshowEffectBadge" class="slideshow-effect-badge">✨ Transición</span>
+      </div>
+    </div>
+
+    <!-- Viewport con capas de imágenes para transición suave -->
+    <div class="slideshow-viewport" id="slideshowViewport">
+      <img id="slideshowImgA" class="slideshow-img active" src="" alt="Foto de presentación">
+      <img id="slideshowImgB" class="slideshow-img" src="" alt="Foto de presentación">
+    </div>
+
+    <!-- Barra inferior de controles de reproducción -->
+    <div class="slideshow-bottom-bar" id="slideshowBottomBar">
+      <div class="slideshow-controls">
+        <button type="button" id="slideshowPrevBtn" class="slideshow-btn" title="Anterior (Flecha Izquierda)" aria-label="Foto anterior">◀</button>
+        <button type="button" id="slideshowPlayPauseBtn" class="slideshow-btn primary" title="Pausar / Reanudar (Espacio)" aria-label="Pausar o reanudar presentación">⏸️</button>
+        <button type="button" id="slideshowNextBtn" class="slideshow-btn" title="Siguiente (Flecha Derecha)" aria-label="Foto siguiente">▶</button>
+        <button type="button" id="slideshowShuffleBtn" class="slideshow-btn" title="Modo Aleatorio" aria-label="Mezclar imágenes de la presentación">🔀</button>
+        <a href="" id="slideshowExternalLink" target="_blank" class="slideshow-btn" title="Abrir foto en nueva pestaña" aria-label="Abrir foto en nueva pestaña">↗</a>
+      </div>
+      <!-- Barra de progreso de tiempo -->
+      <div class="slideshow-progress-bar">
+        <div class="slideshow-progress-fill" id="slideshowProgressFill"></div>
+      </div>
     </div>
   </div>
 

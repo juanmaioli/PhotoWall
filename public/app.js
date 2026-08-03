@@ -36,6 +36,48 @@ const lightboxExternalLink = document.getElementById('lightboxExternalLink');
 const lightboxDeleteBtn = document.getElementById('lightboxDeleteBtn');
 const lightboxRotateBtn = document.getElementById('lightboxRotateBtn');
 
+// Elementos del DOM para la Presentación (Slideshow)
+const btnSlideshowFloat = document.getElementById('btnSlideshowFloat');
+const slideshowModal = document.getElementById('slideshowModal');
+const slideshowImgA = document.getElementById('slideshowImgA');
+const slideshowImgB = document.getElementById('slideshowImgB');
+const slideshowCloseBtn = document.getElementById('slideshowCloseBtn');
+const slideshowPrevBtn = document.getElementById('slideshowPrevBtn');
+const slideshowPlayPauseBtn = document.getElementById('slideshowPlayPauseBtn');
+const slideshowNextBtn = document.getElementById('slideshowNextBtn');
+const slideshowShuffleBtn = document.getElementById('slideshowShuffleBtn');
+const slideshowExternalLink = document.getElementById('slideshowExternalLink');
+const slideshowCounter = document.getElementById('slideshowCounter');
+const slideshowEffectBadge = document.getElementById('slideshowEffectBadge');
+const slideshowProgressFill = document.getElementById('slideshowProgressFill');
+
+// Estado de la Presentación de Fotos
+let slideshowImagesAll = [];
+let slideshowCurrentIndex = 0;
+let isSlideshowActive = false;
+let isSlideshowPlaying = true;
+let isSlideshowShuffle = true;
+let slideshowActiveSlot = 'A';
+let slideshowShuffleDeck = [];
+let slideshowDeckPointer = 0;
+let slideshowTimerId = null;
+let slideshowProgressIntervalId = null;
+let slideshowIdleTimeout = null;
+const SLIDESHOW_DELAY = 4500; // 4.5 segundos por diapositiva
+
+// Transiciones aleatorias disponibles
+const TRANSITION_EFFECTS = [
+  { class: 'effect-fade', name: '✨ Desvanecimiento' },
+  { class: 'effect-zoom-in', name: '🔍 Zoom Entrante' },
+  { class: 'effect-zoom-out', name: '🔎 Zoom Saliente' },
+  { class: 'effect-slide-left', name: '◀ Desplazamiento Izq.' },
+  { class: 'effect-slide-right', name: '▶ Desplazamiento Der.' },
+  { class: 'effect-slide-up', name: '▲ Desplazamiento Arriba' },
+  { class: 'effect-rotate', name: '🔄 Rotación Dinámica' },
+  { class: 'effect-blur', name: '🌫️ Desenfoque Suave' },
+  { class: 'effect-flip', name: '🔄 Giro 3D' }
+];
+
 // Estado de rotación actual en el Lightbox
 let currentRotation = 0;
 
@@ -512,12 +554,275 @@ async function rotateCurrentImage() {
 }
 
 /**
- * Configura los eventos e interacciones del Lightbox, Botones y Scroll Infinito
+ * ==========================================================================
+ * Funciones de la Presentación de Fotos (Slideshow)
+ * ==========================================================================
+ */
+
+/**
+ * Genera un mazo completo de índices mezclados (Fisher-Yates) para reproducción infinita sin repeticiones cercanas
+ */
+function buildShuffledDeck() {
+  if (slideshowImagesAll.length === 0) return;
+  
+  slideshowShuffleDeck = Array.from({ length: slideshowImagesAll.length }, (_, i) => i);
+
+  for (let i = slideshowShuffleDeck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [slideshowShuffleDeck[i], slideshowShuffleDeck[j]] = [slideshowShuffleDeck[j], slideshowShuffleDeck[i]];
+  }
+
+  // Evitar repetir inmediatamente la foto que se está mostrando actualmente
+  if (slideshowShuffleDeck.length > 1 && slideshowShuffleDeck[0] === slideshowCurrentIndex) {
+    const lastIndex = slideshowShuffleDeck.length - 1;
+    [slideshowShuffleDeck[0], slideshowShuffleDeck[lastIndex]] = [slideshowShuffleDeck[lastIndex], slideshowShuffleDeck[0]];
+  }
+
+  slideshowDeckPointer = 0;
+}
+
+/**
+ * Refresca la lista completa de fotos en segundo plano sin interrumpir la reproducción actual
+ */
+async function refreshSlideshowImagesAsync() {
+  try {
+    const response = await fetch('/api/images?limit=10000');
+    if (response.ok) {
+      const data = await response.json();
+      if (data.images && data.images.length > 0) {
+        slideshowImagesAll = data.images;
+      }
+    }
+  } catch (err) {
+    // Falla silenciosa si no hay red
+  }
+}
+
+/**
+ * Inicia la presentación de fotos a pantalla completa
+ */
+async function startSlideshow() {
+  if (imagesList.length === 0) {
+    alert('No hay fotos disponibles para iniciar la presentación.');
+    return;
+  }
+
+  previousFocusedElement = document.activeElement;
+  
+  // Cargar lista completa de imágenes para la presentación
+  try {
+    const response = await fetch('/api/images?limit=10000');
+    if (response.ok) {
+      const data = await response.json();
+      if (data.images && data.images.length > 0) {
+        slideshowImagesAll = data.images;
+      } else {
+        slideshowImagesAll = [...imagesList];
+      }
+    } else {
+      slideshowImagesAll = [...imagesList];
+    }
+  } catch (err) {
+    slideshowImagesAll = [...imagesList];
+  }
+
+  slideshowCurrentIndex = 0;
+  isSlideshowActive = true;
+  isSlideshowPlaying = true;
+  slideshowActiveSlot = 'A';
+
+  // Inicializar mazo si está en modo aleatorio
+  if (isSlideshowShuffle) {
+    buildShuffledDeck();
+    slideshowCurrentIndex = slideshowShuffleDeck[0];
+    slideshowDeckPointer = 1;
+  }
+
+  slideshowModal.classList.add('active');
+  slideshowModal.setAttribute('aria-hidden', 'false');
+  slideshowCloseBtn.focus();
+
+  slideshowShuffleBtn.classList.toggle('active', isSlideshowShuffle);
+  slideshowPlayPauseBtn.innerHTML = '⏸️';
+
+  displaySlideshowSlide(true);
+  resetSlideshowTimer();
+  setupSlideshowIdleDetector();
+}
+
+/**
+ * Muestra la diapositiva actual en el slot activo con una transición aleatoria
+ * @param {boolean} isFirstSlide Si es la primera diapositiva de la sesión
+ */
+function displaySlideshowSlide(isFirstSlide = false) {
+  if (!isSlideshowActive || slideshowImagesAll.length === 0) return;
+
+  const currentImgData = slideshowImagesAll[slideshowCurrentIndex];
+  if (!currentImgData) return;
+
+  // Seleccionar efecto aleatorio
+  const randomEffect = TRANSITION_EFFECTS[Math.floor(Math.random() * TRANSITION_EFFECTS.length)];
+
+  const incomingImg = slideshowActiveSlot === 'A' ? slideshowImgA : slideshowImgB;
+  const outgoingImg = slideshowActiveSlot === 'A' ? slideshowImgB : slideshowImgA;
+
+  incomingImg.className = 'slideshow-img';
+  incomingImg.src = currentImgData.url;
+  incomingImg.alt = `Foto de presentación: ${currentImgData.name}`;
+
+  if (isFirstSlide) {
+    incomingImg.classList.add('active', 'effect-fade');
+  } else {
+    incomingImg.classList.add('active', randomEffect.class);
+  }
+
+  outgoingImg.classList.remove('active');
+
+  slideshowCounter.textContent = `Foto ${slideshowCurrentIndex + 1} de ${slideshowImagesAll.length} ♾️`;
+  slideshowEffectBadge.textContent = randomEffect.name;
+  slideshowExternalLink.href = currentImgData.url;
+
+  slideshowActiveSlot = (slideshowActiveSlot === 'A') ? 'B' : 'A';
+}
+
+/**
+ * Avanza o retrocede en la presentación de forma infinita (endless loop)
+ * @param {number} direction 1 para siguiente, -1 para anterior
+ */
+function navigateSlideshow(direction = 1) {
+  if (slideshowImagesAll.length === 0) return;
+
+  if (isSlideshowShuffle && direction === 1) {
+    // Si se completó el mazo completo, lo regeneramos y sincronizamos nuevas fotos del disco
+    if (slideshowShuffleDeck.length === 0 || slideshowDeckPointer >= slideshowShuffleDeck.length) {
+      buildShuffledDeck();
+      refreshSlideshowImagesAsync();
+    }
+    
+    slideshowCurrentIndex = slideshowShuffleDeck[slideshowDeckPointer];
+    slideshowDeckPointer++;
+  } else {
+    // Modo secuencial continuo e infinito (wrap-around)
+    slideshowCurrentIndex = (slideshowCurrentIndex + direction + slideshowImagesAll.length) % slideshowImagesAll.length;
+    
+    // Al dar la vuelta completa, refrescar en segundo plano fotos agregadas al disco
+    if (slideshowCurrentIndex === 0 && direction === 1) {
+      refreshSlideshowImagesAsync();
+    }
+  }
+
+  displaySlideshowSlide(false);
+  if (isSlideshowPlaying) {
+    resetSlideshowTimer();
+  }
+}
+
+/**
+ * Alterna reproducción / pausa de la presentación
+ */
+function togglePlayPauseSlideshow() {
+  isSlideshowPlaying = !isSlideshowPlaying;
+  slideshowPlayPauseBtn.innerHTML = isSlideshowPlaying ? '⏸️' : '▶️';
+
+  if (isSlideshowPlaying) {
+    navigateSlideshow(1);
+  } else {
+    clearSlideshowTimers();
+  }
+}
+
+/**
+ * Alterna el modo de orden aleatorio (Shuffle)
+ */
+function toggleShuffleSlideshow() {
+  isSlideshowShuffle = !isSlideshowShuffle;
+  slideshowShuffleBtn.classList.toggle('active', isSlideshowShuffle);
+}
+
+/**
+ * Reinicia el temporizador de diapositivas y la barra de progreso
+ */
+function resetSlideshowTimer() {
+  clearSlideshowTimers();
+
+  if (!isSlideshowPlaying) return;
+
+  const startTime = Date.now();
+  
+  slideshowProgressIntervalId = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min((elapsed / SLIDESHOW_DELAY) * 100, 100);
+    slideshowProgressFill.style.width = `${progress}%`;
+  }, 50);
+
+  slideshowTimerId = setTimeout(() => {
+    navigateSlideshow(1);
+  }, SLIDESHOW_DELAY);
+}
+
+/**
+ * Limpia los temporizadores del slideshow
+ */
+function clearSlideshowTimers() {
+  if (slideshowTimerId) clearTimeout(slideshowTimerId);
+  if (slideshowProgressIntervalId) clearInterval(slideshowProgressIntervalId);
+  slideshowProgressFill.style.width = '0%';
+}
+
+/**
+ * Cierra la presentación de diapositivas
+ */
+function stopSlideshow() {
+  isSlideshowActive = false;
+  isSlideshowPlaying = false;
+  clearSlideshowTimers();
+
+  if (slideshowIdleTimeout) clearTimeout(slideshowIdleTimeout);
+
+  slideshowModal.classList.remove('active', 'idle');
+  slideshowModal.setAttribute('aria-hidden', 'true');
+
+  if (previousFocusedElement) {
+    previousFocusedElement.focus();
+  }
+}
+
+/**
+ * Manejador de inactividad de mouse para ocultar controles
+ */
+function setupSlideshowIdleDetector() {
+  const resetIdleTimer = () => {
+    slideshowModal.classList.remove('idle');
+    if (slideshowIdleTimeout) clearTimeout(slideshowIdleTimeout);
+    slideshowIdleTimeout = setTimeout(() => {
+      if (isSlideshowActive && isSlideshowPlaying) {
+        slideshowModal.classList.add('idle');
+      }
+    }, 3000);
+  };
+
+  slideshowModal.addEventListener('mousemove', resetIdleTimer);
+  slideshowModal.addEventListener('click', resetIdleTimer);
+  resetIdleTimer();
+}
+
+/**
+ * Configura los eventos e interacciones del Lightbox, Slideshow, Botones y Scroll Infinito
  */
 function setupListeners() {
   // Paginación manual por botones
   prevPageBtn.addEventListener('click', loadPrevChunk);
   nextPageBtn.addEventListener('click', loadNextChunk);
+
+  // Iniciar presentación
+  btnSlideshowFloat.addEventListener('click', startSlideshow);
+
+  // Controles de la presentación
+  slideshowCloseBtn.addEventListener('click', stopSlideshow);
+  slideshowPlayPauseBtn.addEventListener('click', togglePlayPauseSlideshow);
+  slideshowPrevBtn.addEventListener('click', () => navigateSlideshow(-1));
+  slideshowNextBtn.addEventListener('click', () => navigateSlideshow(1));
+  slideshowShuffleBtn.addEventListener('click', toggleShuffleSlideshow);
 
   // Navegación de Lightbox
   lightboxPrevBtn.addEventListener('click', () => navigateLightbox(-1));
@@ -544,6 +849,22 @@ function setupListeners() {
 
   // Manejo de teclado (A11y)
   document.addEventListener('keydown', (e) => {
+    // Teclado en Slideshow
+    if (slideshowModal.classList.contains('active')) {
+      if (e.key === 'Escape') {
+        stopSlideshow();
+      } else if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPauseSlideshow();
+      } else if (e.key === 'ArrowRight') {
+        navigateSlideshow(1);
+      } else if (e.key === 'ArrowLeft') {
+        navigateSlideshow(-1);
+      }
+      return;
+    }
+
+    // Teclado en Lightbox
     if (lightboxModal.classList.contains('active')) {
       if (e.key === 'Escape') {
         closePhotoLightbox();

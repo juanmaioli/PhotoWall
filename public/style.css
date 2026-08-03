@@ -655,3 +655,342 @@ body {
   transform: scale(1.05);
   outline: none;
 }
+
+/* Botón flotante para la presentación de diapositivas (debajo de configuración) */
+.btn-slideshow-float {
+  position: fixed;
+  top: 68px;
+  right: 16px;
+  background-color: rgba(18, 18, 20, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  padding: 0.6rem;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  z-index: 850;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.btn-slideshow-float:hover,
+.btn-slideshow-float:focus-visible {
+  background-color: #ec4899; /* Rosa violeta brillante para destacar */
+  border-color: #ec4899;
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(236, 72, 153, 0.5);
+  transform: scale(1.05);
+  outline: none;
+}
+
+/* ==========================================================================
+   Slideshow Modal - Presentación a Pantalla Completa y Transiciones
+   ========================================================================== */
+
+.slideshow-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: #030304;
+  z-index: 2000;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.4s ease;
+  overflow: hidden;
+}
+
+.slideshow-modal.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Viewport principal para las fotos */
+.slideshow-viewport {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  perspective: 1000px;
+}
+
+.slideshow-img {
+  position: absolute;
+  max-width: 96vw;
+  max-height: 92vh;
+  object-fit: contain;
+  opacity: 0;
+  border-radius: 8px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+              transform 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+              filter 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, opacity, filter;
+}
+
+.slideshow-img.active {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  z-index: 2;
+}
+
+/* Emojis / Transiciones Aleatorias */
+.slideshow-img.effect-fade {
+  animation: transFade 0.8s forwards;
+}
+
+.slideshow-img.effect-zoom-in {
+  animation: transZoomIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slideshow-img.effect-zoom-out {
+  animation: transZoomOut 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slideshow-img.effect-slide-left {
+  animation: transSlideLeft 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slideshow-img.effect-slide-right {
+  animation: transSlideRight 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slideshow-img.effect-slide-up {
+  animation: transSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slideshow-img.effect-rotate {
+  animation: transRotate 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slideshow-img.effect-blur {
+  animation: transBlur 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slideshow-img.effect-flip {
+  animation: transFlip 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Keyframes de animación */
+@keyframes transFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes transZoomIn {
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes transZoomOut {
+  from { opacity: 0; transform: scale(1.25); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes transSlideLeft {
+  from { opacity: 0; transform: translateX(80px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes transSlideRight {
+  from { opacity: 0; transform: translateX(-80px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes transSlideUp {
+  from { opacity: 0; transform: translateY(80px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes transRotate {
+  from { opacity: 0; transform: rotate(-6deg) scale(0.85); }
+  to { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+
+@keyframes transBlur {
+  from { opacity: 0; filter: blur(20px); transform: scale(1.05); }
+  to { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+
+@keyframes transFlip {
+  from { opacity: 0; transform: rotateY(-90deg); }
+  to { opacity: 1; transform: rotateY(0deg); }
+}
+
+/* Botón de cierre */
+.slideshow-close {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  background: rgba(18, 18, 20, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 2rem;
+  line-height: 1;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-smooth);
+  z-index: 2010;
+}
+
+.slideshow-close:hover,
+.slideshow-close:focus-visible {
+  background-color: #ef4444;
+  border-color: #ef4444;
+  color: #fff;
+  transform: scale(1.1);
+  outline: none;
+}
+
+/* Barra superior con contadores e información */
+.slideshow-top-bar {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 2010;
+  transition: opacity 0.3s ease;
+}
+
+.slideshow-badge {
+  background-color: rgba(18, 18, 20, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-color);
+  padding: 0.4rem 0.9rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.slideshow-effect-badge {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.4), rgba(236, 72, 153, 0.4));
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(236, 72, 153, 0.3);
+  padding: 0.4rem 0.9rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #f3e8ff;
+}
+
+/* Barra inferior de controles */
+.slideshow-bottom-bar {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 2010;
+  transition: opacity 0.3s ease;
+}
+
+/* Ocultar barras al inactividad del mouse */
+.slideshow-modal.idle .slideshow-top-bar,
+.slideshow-modal.idle .slideshow-bottom-bar,
+.slideshow-modal.idle .slideshow-close {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slideshow-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background-color: rgba(18, 18, 20, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-color);
+  padding: 0.5rem 1.25rem;
+  border-radius: 40px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.slideshow-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: var(--transition-smooth);
+}
+
+.slideshow-btn:hover,
+.slideshow-btn:focus-visible {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #fff;
+  transform: scale(1.1);
+  outline: none;
+}
+
+.slideshow-btn.primary {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+  width: 52px;
+  height: 52px;
+  font-size: 1.3rem;
+}
+
+.slideshow-btn.primary:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.slideshow-btn.active {
+  background-color: #ec4899;
+  border-color: #ec4899;
+  color: #fff;
+}
+
+/* Barra de progreso de tiempo */
+.slideshow-progress-bar {
+  width: 280px;
+  height: 4px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.slideshow-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #7c3aed, #ec4899);
+  border-radius: 2px;
+  transition: width 0.1s linear;
+}
+
