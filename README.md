@@ -1,6 +1,6 @@
 # 📷 PhotoWall
 
-PhotoWall es una aplicación web moderna y liviana desarrollada en **Node.js** y **Vanilla CSS** que te permite explorar colecciones locales de fotos de manera ultra veloz. Utiliza una grilla fluida estilo Masonry (Pinterest) de 10 columnas con carga de ventana virtualizada y precarga (prefetching) en segundo plano.
+PhotoWall es una aplicación web moderna y liviana desarrollada con **Bun** y **Vanilla CSS** que te permite explorar colecciones locales de fotos de manera ultra veloz. Utiliza una grilla fluida estilo Masonry (Pinterest) de 10 columnas con carga de ventana virtualizada y precarga (prefetching) en segundo plano.
 
 ---
 
@@ -24,12 +24,12 @@ PhotoWall es una aplicación web moderna y liviana desarrollada en **Node.js** y
 ## ⚙️ Instalación y Configuración
 
 ### 1. Requisitos previos
-Tener instalado [Node.js](https://nodejs.org/) (versión 18 o superior recomendada).
+Tener instalado [Bun](https://bun.sh/) (versión 1.0 o superior recomendada).
 
 ### 2. Clonar e Instalar dependencias
 ```bash
 # Instalar las dependencias
-npm install
+bun install
 ```
 
 ### 3. Configurar variables de entorno
@@ -45,8 +45,8 @@ Al iniciar por primera vez, el sistema creará un archivo `config.json`. Podés 
 
 ## 🛠️ Comandos Disponibles
 
-*   `npm start`: Inicia el servidor de producción.
-*   `npm run dev`: Inicia el servidor de desarrollo utilizando el modo de escucha automática (`--watch`).
+*   `bun start`: Inicia el servidor de producción.
+*   `bun dev`: Inicia el servidor de desarrollo utilizando el modo de escucha automática (`--watch`).
 
 ---
 

@@ -1,12 +1,12 @@
-FROM node:22-alpine
+FROM oven/bun:1-alpine
 
 WORKDIR /app
 
 # Copiar archivos de dependencias
-COPY package.json package-lock.json* ./
+COPY package.json bun.lock ./
 
 # Instalar solo dependencias de producción
-RUN npm install --omit=dev
+RUN bun install --frozen-lockfile --production
 
 # Copiar código de la aplicación
 COPY . .
@@ -15,4 +15,4 @@ COPY . .
 EXPOSE 3000
 
 # Comando de ejecución
-CMD ["node", "server.js"]
+CMD ["bun", "server.js"]
